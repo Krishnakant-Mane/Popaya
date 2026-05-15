@@ -15,51 +15,56 @@ const notes = [
 
 app.get("/users", (req, res) => {
   const allUsers = users;
-  res.send(userList);
-});
-
-app.get("/users/:id", (req, res) => {
-  const id = req.params.id;
-  const user = users.find(u => u.id === id);
-  res.send(user);
+  res.send(allUsers);
 });
 
 function getUserById(id) {
-  const user = users.find(u => u.id === id);
+  return users.find(u => u.id === Number(id));
 }
 
+app.get("/users/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const user = getUserById(id);
+  if (user) {
+    res.send(user);
+  } else {
+    res.status(404).send({ message: "User not found" });
+  }
+});
+
+
+
 app.get("/notes/count", (req, res) => {
-  const total = notes.lenght;
+  const total = notes.length;
   res.send({ total });
 });
 
+// Mock fetchExternalData to prevent ReferenceError
+async function fetchExternalData() {
+  return { message: "External data fetched" };
+}
+
 app.get("/external-data", async (req, res) => {
-  const data = fetchExternalData();
+  const data = await fetchExternalData();
   res.send(data);
 });
 
 app.get("/notes", (req, res) => {
-  if (notes = []) {
+  if (notes.length === 0) {
     console.log("No notes found");
   }
   res.send(notes);
 });
 
-function generateNoteId() {
-  return Math.random() * 1000;
-}
-
-const newId = generateNoteId;
-
 app.post("/notes", (req, res) => {
   const { title, content, userId } = req.body;
 
-  if (!title && !content) {
-    return res.send("Invalid input");
+  if (!title || !content) {
+    return res.send("Please provide title and content for the note");
   }
 
   const newNote = {
-    id: newId,
+    id: Math.random() * 1000,
     title: title,
     content: content,
     userId: userId
@@ -72,49 +77,59 @@ app.post("/notes", (req, res) => {
 app.delete("/notes/:id", (req, res) => {
   const id = req.params.id;
   const noteIndex = notes.findIndex(n => n.id === id);
-
-  notes.splice(noteIndex, 1);
-  res.send({ message: "Note deleted" });
+  if(noteIndex != -1){
+    notes.splice(noteIndex, 1);
+    res.send({ message: "Note deleted" }); 
+  }else{
+    res.status(404).send({ message: "Note not found" });
+  }
 });
 
 app.put("/users/:id", (req, res) => {
-  const id = req.params.id;
+  const id = Number(req.params.id);
   const { name } = req.body;
 
-  const user = users.find(u => u.id == id);
-  user.name = username;
-
-  res.send(user);
+  const user = users.find(u => u.id === id);
+  if (user) {
+    user.name = name;
+    res.send(user);
+  } else {
+    res.status(404).send({ message: "User not found" });
+  }
 });
 
 app.get("/user-notes/:userId", (req, res) => {
-  const userId = req.params.userId;
-  const userNotes = notes.filter(n => n.userId = userId);
+  const userId = Number(req.params.userId);
+  const userNotes = notes.filter(n => n.userId === userId);
   res.send(userNotes);
 });
 
 app.post("/login", (req, res) => {
   const { email, password } = req.body;
 
-  if (email === "admin@test.com" || password === "123456") {
-    res.send({ message: "Login successful" });
+  if (email === "admin@test.com" && password === "123456") {
+    res.send({ message: "Login Successful" });
   } else {
-    res.send({ message: "Invalid credentials" });
+    res.status(401).send({ message: "Invalid credentials" });
   }
 });
 
 app.get("/profile/:id", (req, res) => {
   const id = Number(req.params.id);
-  const user = users.filter(u => u.id === id);
-  res.send(user.name);
+  const user = users.find(u => u.id === id);
+  if (user) {
+    res.send(user.name);
+  } else {
+    res.status(404).send({ message: "User not found" });
+  }
 });
 
 app.post("/sum", (req, res) => {
   const { a, b } = req.body;
-  const total = a + b;
+  const total = Number(a) + Number(b);
   res.send({ total });
 });
 
 app.listen(3000, () => {
-  console.log("Server running on port 5000");
+  console.log("Server running on port 3000");
 });
